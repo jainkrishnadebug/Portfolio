@@ -346,6 +346,42 @@ const projectSearchData = (await getCollection('projects')).map(({ id, data }) =
       const greetingTrigger = document.querySelector<HTMLElement>('.hero-greeting');
       const greeting = document.querySelector<HTMLElement>('.lego-greeting');
       const brand = document.querySelector<HTMLAnchorElement>('.brand');
+      type GreetingColor = [number, number, number];
+      const greetingGrid: GreetingColor[][] = [
+        [[197, 59, 47], [178, 61, 82], [153, 68, 124], [109, 75, 194]],
+        [[211, 76, 63], [188, 61, 103], [162, 67, 143], [122, 62, 186]],
+        [[197, 59, 47], [169, 61, 113], [141, 69, 142], [109, 75, 194]]
+      ];
+      const mixColor = (from: GreetingColor, to: GreetingColor, amount: number): GreetingColor => [
+        Math.round(from[0] + (to[0] - from[0]) * amount),
+        Math.round(from[1] + (to[1] - from[1]) * amount),
+        Math.round(from[2] + (to[2] - from[2]) * amount)
+      ];
+      const colorValue = (color: GreetingColor) => `rgb(${color.join(', ')})`;
+      const updateGreetingGrid = (x: number, y: number) => {
+        if (!greetingTrigger) return;
+        const columns = greetingGrid[0].length;
+        const rows = greetingGrid.length;
+        const gridX = Math.max(0, Math.min(columns - 1, (x / Math.max(1, window.innerWidth)) * columns - 0.5));
+        const gridY = Math.max(0, Math.min(rows - 1, (y / Math.max(1, window.innerHeight)) * rows - 0.5));
+        const left = Math.floor(gridX);
+        const top = Math.floor(gridY);
+        const right = Math.min(columns - 1, left + 1);
+        const bottom = Math.min(rows - 1, top + 1);
+        const xAmount = gridX - left;
+        const yAmount = gridY - top;
+        const topColor = mixColor(greetingGrid[top][left], greetingGrid[top][right], xAmount);
+        const bottomColor = mixColor(greetingGrid[bottom][left], greetingGrid[bottom][right], xAmount);
+        const mainColor = mixColor(topColor, bottomColor, yAmount);
+        const accentColor = mixColor(mainColor, [109, 75, 194], 0.34);
+        greetingTrigger.style.setProperty('--greeting-main-color', colorValue(mainColor));
+        greetingTrigger.style.setProperty('--greeting-accent-color', colorValue(accentColor));
+        greetingTrigger.dataset.gridCell = `${top + 1}-${left + 1}`;
+      };
+      if (greetingTrigger) {
+        updateGreetingGrid(window.innerWidth / 2, window.innerHeight / 2);
+        window.addEventListener('pointermove', (event) => updateGreetingGrid(event.clientX, event.clientY), { passive: true });
+      }
       let greetingRunning = false;
       const greetingGif = greeting?.querySelector<HTMLImageElement>('.lego-gif');
       const greetingGifUrl = `${assetBase}assets/hi.gif`;
