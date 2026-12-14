@@ -387,10 +387,27 @@ const projectSearchData = (await getCollection('projects')).map(({ id, data }) =
       const greetingGif = greeting?.querySelector<HTMLImageElement>('.lego-gif');
       const greetingGifUrl = `${assetBase}assets/hi.gif`;
       const greetingDuration = 1650;
+      const speechVoicesReady: Promise<SpeechSynthesisVoice[]> = 'speechSynthesis' in window
+        ? new Promise((resolve) => {
+            const speech = window.speechSynthesis;
+            const finish = () => {
+              speech.removeEventListener('voiceschanged', finish);
+              resolve(speech.getVoices());
+            };
+            const voices = speech.getVoices();
+            if (voices.length) finish();
+            else {
+              speech.addEventListener('voiceschanged', finish, { once: true });
+              window.setTimeout(finish, 1200);
+            }
+          })
+        : Promise.resolve([]);
+      void speechVoicesReady;
       const playGreeting = async (speak = true) => {
         if (!greeting || !greetingGif || greetingRunning) return;
         greetingRunning = true;
         try {
+          const voices = speak ? await speechVoicesReady : [];
           greetingGif.src = '';
           greetingGif.src = greetingGifUrl;
           await greetingGif.decode().catch(() => undefined);
@@ -401,6 +418,7 @@ const projectSearchData = (await getCollection('projects')).map(({ id, data }) =
           if (speak && 'speechSynthesis' in window) {
             window.speechSynthesis.cancel();
             const speech = new SpeechSynthesisUtterance('hi');
+            speech.voice = voices.find((voice) => /^en(?:-|_)/i.test(voice.lang)) || voices[0] || null;
             speech.rate = 0.7;
             speech.pitch = 0.1;
             speech.volume = 0.50;
@@ -428,7 +446,7 @@ const projectSearchData = (await getCollection('projects')).map(({ id, data }) =
         shouldAutoPlay = sessionStorage.getItem(autoGreetingKey) !== 'true';
         if (shouldAutoPlay) sessionStorage.setItem(autoGreetingKey, 'true');
       } catch { shouldAutoPlay = true; }
-      if (shouldAutoPlay) window.setTimeout(() => { void playGreeting(false); }, 550);
+      if (shouldAutoPlay) window.setTimeout(() => { void playGreeting(true); }, 550);
     </script>
   </body>
 </html>
