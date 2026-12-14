@@ -384,26 +384,38 @@ const projectSearchData = (await getCollection('projects')).map(({ id, data }) =
         window.addEventListener('pointermove', (event) => updateGreetingGrid(event.clientX, event.clientY), { passive: true });
       }
       let greetingRunning = false;
+      const greetingGif = greeting?.querySelector<HTMLImageElement>('.lego-gif');
+      const greetingGifUrl = `${assetBase}assets/hi.gif`;
+      const greetingDuration = 1650;
       const playGreeting = async (speak = true) => {
-        if (!greeting || greetingRunning) return;
+        if (!greeting || !greetingGif || greetingRunning) return;
         greetingRunning = true;
-        greeting.classList.add('is-visible');
-        brand?.classList.add('is-greeting-active');
-        window.setTimeout(() => brand?.classList.remove('is-greeting-active'), 500);
-        greetingTrigger?.classList.add('is-vibrating');
-        if (speak && 'speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const speech = new SpeechSynthesisUtterance('hi');
-          speech.rate = 0.7;
-          speech.pitch = 0.1;
-          speech.volume = 0.50;
-          window.speechSynthesis.speak(speech);
+        try {
+          greetingGif.src = '';
+          greetingGif.src = greetingGifUrl;
+          await greetingGif.decode().catch(() => undefined);
+          greeting.classList.add('is-visible');
+          brand?.classList.add('is-greeting-active');
+          window.setTimeout(() => brand?.classList.remove('is-greeting-active'), 500);
+          greetingTrigger?.classList.add('is-vibrating');
+          if (speak && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const speech = new SpeechSynthesisUtterance('hi');
+            speech.rate = 0.7;
+            speech.pitch = 0.1;
+            speech.volume = 0.50;
+            window.speechSynthesis.speak(speech);
+          }
+          await new Promise((resolve) => window.setTimeout(resolve, greetingDuration));
+          greeting.classList.remove('is-visible');
+          greetingTrigger?.classList.remove('is-vibrating');
+          await new Promise((resolve) => window.setTimeout(resolve, 500));
+        } finally {
+          brand?.classList.remove('is-greeting-active');
+          greetingTrigger?.classList.remove('is-vibrating');
+          greeting.classList.remove('is-visible');
+          greetingRunning = false;
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 2200));
-        greeting.classList.remove('is-visible');
-        greetingTrigger?.classList.remove('is-vibrating');
-        await new Promise((resolve) => window.setTimeout(resolve, 500));
-        greetingRunning = false;
       };
       greetingTrigger?.addEventListener('click', (event) => { event.preventDefault(); playGreeting(); });
       greetingTrigger?.addEventListener('keydown', (event: KeyboardEvent) => {
